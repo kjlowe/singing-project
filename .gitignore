@@ -1,0 +1,30 @@
+# This repo is public. Never commit voice recordings, songs or keys.
+recordings/
+songs/
+*.wav
+*.flac
+*.mp3
+*.m4a
+*.aif
+*.aiff
+*.caf
+.env
+.env.*
+*.pem
+*.p8
+
+# Model weights and datasets
+models/
+data/
+*.safetensors
+*.onnx
+*.ckpt
+*.pt
+
+# Build output
+.venv/
+__pycache__/
+.build/
+DerivedData/
+xcuserdata/
+.DS_Store
