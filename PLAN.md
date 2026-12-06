@@ -4,20 +4,71 @@
 
 You open the app and sing. A few seconds later it tells you the one thing to work on next, plays back the moment it happened, and gives you an exercise for it. It works with exercises and with songs you own.
 
+**The first version is much smaller:** one song, "Do-Re-Mi" from *The Sound of Music*, as karaoke with sheet music. A live line shows where your note actually is, so you can fix it as you sing.
+
 ## Main decisions
 
 | Question | Decision | Why |
 |---|---|---|
 | What is it? | A native Mac app, built with Swift in Xcode | It can play your voice into your headphones with a little reverb, fast enough to feel natural. That makes practice enjoyable, and browser apps usually add too much delay. |
-| What analyses your voice? | A Python helper that the app starts by itself | The best voice-research tools are in Python, and your Mac mini (M4 Pro, 48 GB) has the power to run them. |
+| What analyses your voice? | The app itself in the first version, then a Python helper from step 2 | The best voice-research tools are in Python, and your Mac mini (M4 Pro, 48 GB) has the power to run them. |
 | Local or cloud AI? | Measure locally, explain in the cloud | Your recordings stay on the Mac. Claude receives only the measurements and writes the coaching. |
-| What comes first? | Good sound and honest pitch measurement, before any AI | If the measurements are wrong, the coaching will be wrong too. |
+| What comes first? | One song with live feedback on the sheet music, before any AI coaching | It tests the main idea quickly. It also tests live pitch detection, which has to be right before any coaching can be. |
 
 **Why AI doesn't do the listening.** In a [2026 benchmark](https://arxiv.org/abs/2605.26176), Gemini 3.1 Pro named a single note correctly 15% of the time. Ordinary signal processing got 96%. The best AI model tested reached 92%, but that only means naming the right note, on steady instrument sounds rather than singing. Singing feedback needs errors measured in cents (hundredths of a semitone).
 
 **What I assumed.** You mostly sing pop, you're teaching yourself, and you want both exercises and real songs. If you sing classical or choral music, only the exercises and the pitch tolerances change.
 
 **What I ruled out.** An iPhone app first (small screen, and it can't run the Python tools), a browser app (weaker control over sound), and an all-Python desktop app (simpler to build, clumsier to use). Most of the Swift code can be reused for an iPhone version later.
+
+## First version: one song, live
+
+1. The music for "Do-Re-Mi" plays.
+2. The sheet music and the words move along with it, like karaoke.
+3. You sing the notes.
+4. The mic picks up your voice live.
+5. A line on the sheet music shows where your note actually is, so you can see it and fix it as you sing.
+
+If you're too low, the line sits below the note. If you're too high, it sits above. It's red when you're off and green when you're on. The music keeps playing if you miss a note.
+
+You also learn to read music along the way. Each note shows its name (do, re, mi), and after enough repetitions you start to recognise where "do" sits.
+
+| Part | In the first version |
+|---|---|
+| Song | "Do-Re-Mi" only, imported from a file |
+| Music | A simple piano sound played from the sheet music, through headphones. The app warns you if headphones aren't plugged in. |
+| Speed | Start slow, then speed up. At full speed the short notes last about a quarter of a second, which is too quick to fix while you sing. |
+| Note names | Real notes: do is always C, re is D, mi is E, and so on. The song also uses three extra notes: fa♯ (F♯), so♯ (G♯) and ti♭ (B♭). |
+| Key | C, the same as the published sheet music, so the song's "do" really is C |
+| "On the note" | Within 50 cents (half a semitone), which already allows for normal vibrato. Singing an octave lower or higher also counts. |
+| Delay slider | Lines your voice up with the music |
+| Hide the line | A switch, so you can test yourself without it |
+
+**Not in this version:** other keys, AI coaching, scores, history, other songs, vocal removal, reading lessons, games and an iPhone app.
+
+### How the live line has to work
+
+I tested these points on the MacBook Air on 6 December 2026, with a simulated voice rather than a real one.
+
+- **Measure from the written note.** F and F♯ share one spot on the staff. If the line simply followed pitch, a correct F♯ would sit above its note and a wrong F would sit right on it. So when a note has a sharp or flat, let its spot on the staff stand for that sharp or flat.
+- **Take the sound in small chunks.** Use `AVAudioSinkNode` for the microphone, not `installTap`. However small a chunk I asked for, `installTap` never sent less than a tenth of a second of sound at a time.
+- **Don't smooth the line.** Fully averaging out vibrato puts it more than a tenth of a second further behind. If the colour flickers, smooth only the colour, over 60 ms at most.
+- **Allow for sound delay.** Shift your voice to match the music, using the delays macOS reports plus the slider. Don't judge the first tenth of a second of each note. Otherwise good singing shows red whenever the note changes.
+
+Done this way, the line should run about a tenth of a second behind you. Done the usual way, it would be two or three times that.
+
+### Where the sheet music comes from
+
+Sheet music and songs are protected by copyright. Buying a copy, often for around $10, lets you use it under the seller's terms. It doesn't make the song yours to share.
+
+- **Expect to buy a PDF.** Musicnotes sells ["Do-Re-Mi" in C](https://www.musicnotes.com/sheetmusic/the-sound-of-music/do-re-mi/MN0181910) for about $7 to $8 with the PDF. Check that the edition has all the words, and read the terms before paying.
+- **Type it in once.** The app needs MusicXML, which holds both the notes and the words, and I didn't find one for sale. Enter the tune and words in [MuseScore](https://musescore.org), which is free, and export it as MusicXML. Include only the sung melody, written out without repeat signs.
+- **Keep it out of this repo.** The repo is public, so the song stays in `songs/`, which Git ignores. Git also ignores the usual sheet music files if they're saved somewhere else by mistake.
+- **Test with a plain do-re-mi scale.** It's free to share, so the app can be built before you've bought anything. Save it as `exercises/scale.musicxml`, the one MusicXML file Git will accept.
+
+### Later: pick any song
+
+You choose a song, and the app makes the instrumental and shows the sheet music. The instrumental can come from a recording you own (step 5). The sheet music is harder. It has to be bought one song at a time, or worked out from the recording and corrected by hand.
 
 ## What using it should feel like
 
@@ -33,6 +84,7 @@ You open the app and sing. A few seconds later it tells you the one thing to wor
 |---|---|---|
 | Recording, playback, reverb | Mac app | AVAudioEngine |
 | Live pitch line | Mac app | McLeod pitch method, a small piece of Swift |
+| Moving sheet music and words | Mac app | Reads MusicXML or MIDI, draws the staff in SwiftUI |
 | Accurate pitch after each take | Python helper | [SwiftF0](https://arxiv.org/abs/2508.18440) finds the note, Praat refines it |
 | Vibrato, breath, tone | Python helper | Praat, through Parselmouth |
 | Choosing what to work on | Python helper | Plain rules, so the same take always gives the same answer |
@@ -79,7 +131,7 @@ The framework is a good base. These seven changes stop it from giving wrong feed
 4. **Separate steadiness from jitter.** Jitter is variation between single vocal-fold cycles, and a pitch curve can't show it. Track slow pitch drift in normal singing. Save jitter, shimmer and HNR for a weekly "ah" test.
 5. **Compare tone only with yourself.** Brightness and breathiness readings shift with the note, vowel, loudness and microphone. Different recording setups [give different values that still rise and fall together](https://doi.org/10.1044/2024_JSLHR-23-00759), so keep the same setup and compare like with like. Brightness also isn't a test for a nasal sound.
 6. **Skip formants on high notes.** Formant tracking [gets worse as pitch rises](https://sites.arizona.edu/sapl/files/2023/10/Alku-Vainio-Laukkanen-Story-2013_0.pdf). Around G4, the note itself is about as high as the first resonance of "ee", so that resonance can't be measured. The app can't reliably judge vowel changes up there, so it shouldn't try.
-7. **Hide the pitch line for the take that counts.** Evidence on live pitch displays is mixed. In [one study](https://www.frontiersin.org/journals/psychology/articles/10.3389/fpsyg.2021.684693/full), only the group that saw its pitch live kept its gains. Another, described in the same paper, found no significant difference after 10 weeks. So practise with the line, then test without it.
+7. **Hide the pitch line for the take that counts.** Evidence on live pitch displays is mixed. In [one study](https://www.frontiersin.org/journals/psychology/articles/10.3389/fpsyg.2021.684693/full), only the group that saw its pitch live kept its gains. Another, described in the same paper, found no significant difference after 10 weeks. Earlier studies it reviews found that people often sing a melody worse while watching live feedback, but better afterwards. So practise with the line, then test without it. The first version has a switch to hide it.
 
 ## What gets measured
 
@@ -134,11 +186,33 @@ The rules find the problems. Claude explains the most important one and picks an
 
 ## Build order
 
-These are rough estimates, with Claude Code writing most of the code. Expect 7 to 11 weekends to reach the end of step 5. The app is useful from step 3.
+These are rough estimates, with Claude Code writing most of the code. Expect 8 to 13 weekends to reach the end of step 5. Step 0 is usable by itself, and daily practice starts at step 3.
+
+**Only step 0 is decided.** This is a hobby project, so treat steps 1 to 7 as ideas until step 0 has proved useful.
+
+### 0. "Do-Re-Mi", live (1 to 2 weekends)
+
+Build the [first version](#first-version-one-song-live) in this order:
+
+1. **Just the live line.** Show one written note and hold it. If the line feels slow or jumpy, fix that before building anything else.
+2. **The plain scale,** with the music, moving notes, speed control, delay slider and headphone warning.
+3. **The song,** with its words and the switch to hide the line.
+
+**Done when:**
+
+- The notes and words stay in time with the music.
+- Test tones show the right note, and the line reacts within about a tenth of a second.
+- If you sing too low or too high on purpose, the line turns red and sits on the correct side of the note.
+- An F♯ sung correctly sits on its note, and an F sung in its place doesn't.
+- You can sing the whole song, slowed down at first, and use the line to fix your notes as you go.
+
+Then decide whether it helped. Sing the song with the line hidden on your first day, and again after a week of practice. Don't judge by how you sound while watching the line. If you haven't improved, change the display before going further.
 
 ### 1. Sound in, sound out (1 to 2 weekends)
 
-Build the app window, device picker, record button, live pitch line and headphone reverb. Record raw 48 kHz audio with no noise reduction or automatic gain. Add a delay test that plays clicks, records them and stores the offset.
+This step needs a USB mic or audio interface with its own headphone socket. The MacBook Air's built-in mic adds about 31 ms by itself, which is already over the target below.
+
+Add a device picker, record button and headphone reverb to the app from step 0. Record raw 48 kHz audio with no noise reduction or automatic gain. Replace the delay slider with a test that plays clicks, records them and stores the offset.
 
 **Done when** your voice in the headphones feels immediate (aim for under 15 ms), and ten delay tests in a row agree within 5 ms.
 
@@ -162,7 +236,7 @@ Connect Claude and write the exercise library.
 
 ### 5. Songs (2 to 3 weekends)
 
-Add song import, phrase looping, slow-down and key change. Include a simple editor for fixing melody notes, because harmonies and ad-libs will confuse the melody finder.
+Add import for any song you own, as a recording, sheet music or both. Add phrase looping, key change and slow-down for recordings. Include a simple editor for fixing melody notes, because harmonies and ad-libs will confuse the melody finder.
 
 **Done when** a song you know well is ready to practise within five minutes, fixes included.
 
@@ -182,6 +256,7 @@ Pick whatever sounds fun from the next section.
 
 | Idea | Tool | Notes |
 |---|---|---|
+| Learn to read music | Short lessons and games in the app | Explain one symbol at a time, using the song you're singing. Hide the do-re-mi names bit by bit as you learn them. |
 | Hear yourself in tune | Praat or WORLD | Corrects your own take so you can sing along with it. People [copy recordings of themselves better](https://pubmed.ncbi.nlm.nih.gov/24480454/) than recordings of other singers. I didn't find a study of corrected ones, so treat it as an experiment. |
 | Voice commands | Apple SpeechAnalyzer | "Again", "slower" and "next" between takes. |
 | Posture camera | Apple Vision, with an iPhone as the webcam | Watches jaw opening and shoulders rising as you breathe in. A [review of nine singing apps](https://aitoolsbakery.com/blog/best-ai-vocal-coach-apps/) found none that do this. |
@@ -201,20 +276,31 @@ Pick whatever sounds fun from the next section.
 
 ## Before you start
 
+Two Macs are involved. The Mac mini (M4 Pro, 48 GB) is the one this plan was first written for. The MacBook Air (M2, 24 GB) can run the first version, though splitting songs and training models will be slower on it.
+
+**On the MacBook Air**
+
+- **macOS is ready.** It's on 27.2.1, which is new enough for every step.
+- **Accept the Xcode licence.** Xcode 27.2 is already installed. Run `sudo xcodebuild -license` in Terminal.
+- **Use the built-in microphone** for the first version, with wired headphones.
+
+**On any Mac**
+
 1. **Install Xcode 27** from the App Store and sign in with your free Apple Account in its settings. macOS then remembers the microphone permission between builds.
-2. **Install the Python tools:**
+2. **Install the Python tools** (not needed until step 2):
 
    ```bash
    brew install uv ffmpeg
    ```
 
 3. **Check your microphone.** A Mac mini has no built-in mic. macOS lists one input, an unnamed USB device, and I can't tell what it is. The best upgrade is a USB mic or small audio interface with its own headphone socket. Recording and playback then share one clock, and many models let you hear yourself with no delay.
-4. **Use wired headphones.** Bluetooth delay is [hard to predict and drifts](https://developer.apple.com/forums/thread/679274), which ruins timing scores.
+4. **Use wired headphones.** Bluetooth delay is [hard to predict and drifts](https://developer.apple.com/forums/thread/679274), which throws off the live line and the timing scores.
 
 Stop if singing hurts, and see a doctor if you're hoarse for [more than three weeks](https://www.nidcd.nih.gov/health/hoarseness). This app isn't a medical tool.
 
 ## What could go wrong
 
+- **The line jumps around.** Consonants, breaths and backing music leaking into the microphone can all confuse it. Show it only when the pitch is clear, and wear headphones. Without them, the piano alone can turn the line green.
 - **Headphone delay is too long.** A separate USB mic and headphone socket run on different clocks, which takes extra code to fix. Step 1 finds this out early, and one combined device solves it.
 - **The melody finder makes mistakes.** Start with songs that have one clear lead vocal.
 - **The coach chases noise.** That's why a habit must show up in at least two takes before it's mentioned.

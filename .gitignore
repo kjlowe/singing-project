@@ -1,6 +1,8 @@
 # This repo is public. Never commit voice recordings, songs or keys.
-recordings/
-songs/
+# A leading slash means "only at the top of the repo", so code folders
+# such as App/Models or App/Songs are still committed.
+/recordings/
+/songs/
 *.wav
 *.flac
 *.mp3
@@ -13,9 +15,21 @@ songs/
 *.pem
 *.p8
 
+# Sheet music and song files, wherever they get saved
+*.musicxml
+*.mxl
+*.mid
+*.midi
+*.mscz
+*.mscx
+*.pdf
+# Safe to share: the plain do-re-mi test scale, and the app's own artwork
+!/exercises/scale.musicxml
+!**/*.xcassets/**/*.pdf
+
 # Model weights and datasets
-models/
-data/
+/models/
+/data/
 *.safetensors
 *.onnx
 *.ckpt
