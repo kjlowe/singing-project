@@ -51,7 +51,7 @@ You also learn to read music along the way. Each note shows its name (do, re, mi
 I tested these points on the MacBook Air on 6 December 2026, with a simulated voice rather than a real one.
 
 - **Measure from the written note.** F and F♯ share one spot on the staff. If the line simply followed pitch, a correct F♯ would sit above its note and a wrong F would sit right on it. So when a note has a sharp or flat, let its spot on the staff stand for that sharp or flat.
-- **Take the sound in small chunks.** Use `AVAudioSinkNode` for the microphone, not `installTap`. However small a chunk I asked for, `installTap` never sent less than a tenth of a second of sound at a time.
+- **Take the sound in small chunks.** The app reads the microphone through Core Audio directly, not `installTap`. However small a chunk I asked for, `installTap` never sent less than a tenth of a second of sound at a time.
 - **Don't smooth the line.** Fully averaging out vibrato puts it more than a tenth of a second further behind. If the colour flickers, smooth only the colour, over 60 ms at most.
 - **Allow for sound delay.** Shift your voice to match the music, using the delays macOS reports plus the slider. Don't judge the first tenth of a second of each note. Otherwise good singing shows red whenever the note changes.
 
@@ -62,9 +62,9 @@ Done this way, the line should run about a tenth of a second behind you. Done th
 Sheet music and songs are protected by copyright. Buying a copy, often for around $10, lets you use it under the seller's terms. It doesn't make the song yours to share.
 
 - **Expect to buy a PDF.** Musicnotes sells ["Do-Re-Mi" in C](https://www.musicnotes.com/sheetmusic/the-sound-of-music/do-re-mi/MN0181910) for about $7 to $8 with the PDF. Check that the edition has all the words, and read the terms before paying.
-- **Type it in once.** The app needs MusicXML, which holds both the notes and the words, and I didn't find one for sale. Enter the tune and words in [MuseScore](https://musescore.org), which is free, and export it as MusicXML. Include only the sung melody, written out without repeat signs.
+- **Type it in once.** The app needs MusicXML, which holds both the notes and the words, and I didn't find one for sale. Enter the tune and words in [MuseScore](https://musescore.org), which is free, and export it as MusicXML. Include the harmonies if you want the piano to play them. The app follows repeat signs and first and second endings, but not D.S. or Coda jumps.
 - **Keep it out of this repo.** The repo is public, so the song stays in `songs/`, which Git ignores. Git also ignores the usual sheet music files if they're saved somewhere else by mistake.
-- **Test with a plain do-re-mi scale.** It's free to share, so the app can be built before you've bought anything. Save it as `exercises/scale.musicxml`, the one MusicXML file Git will accept.
+- **Test with a plain do-re-mi scale.** It's free to share, so it's built into the app, along with one held note and the tune of "Twinkle Twinkle" in do-re-mi.
 
 ### Later: pick any song
 
@@ -192,7 +192,9 @@ These are rough estimates, with Claude Code writing most of the code. Expect 8 t
 
 ### 0. "Do-Re-Mi", live (1 to 2 weekends)
 
-Build the [first version](#first-version-one-song-live) in this order:
+**The app now exists** (6 December 2026). Run `App/build.sh` to build it, then open `build/Do-Re-Mi.app`. It has passed its tests with a simulated singer. Next, try it with your own voice, then add the song with **Open song…**. It opens MusicXML and MIDI files. The piano plays everything in the file, harmonies included. A MIDI file's words come from a matching MusicXML file if you've opened one.
+
+It was built from the [first version](#first-version-one-song-live) in this order:
 
 1. **Just the live line.** Show one written note and hold it. If the line feels slow or jumpy, fix that before building anything else.
 2. **The plain scale,** with the music, moving notes, speed control, delay slider and headphone warning.
@@ -281,7 +283,8 @@ Two Macs are involved. The Mac mini (M4 Pro, 48 GB) is the one this plan was fir
 **On the MacBook Air**
 
 - **macOS is ready.** It's on 27.2.1, which is new enough for every step.
-- **Accept the Xcode licence.** Xcode 27.2 is already installed. Run `sudo xcodebuild -license` in Terminal.
+- **Xcode is ready.** Version 27.2 is installed and its licence is accepted.
+- **The microphone question may come back.** macOS can ask again each time the app is rebuilt.
 - **Use the built-in microphone** for the first version, with wired headphones.
 
 **On any Mac**

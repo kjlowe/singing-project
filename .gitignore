@@ -23,8 +23,7 @@
 *.mscz
 *.mscx
 *.pdf
-# Safe to share: the plain do-re-mi test scale, and the app's own artwork
-!/exercises/scale.musicxml
+# Safe to share: the app's own artwork
 !**/*.xcassets/**/*.pdf
 
 # Model weights and datasets
@@ -38,6 +37,7 @@
 # Build output
 .venv/
 __pycache__/
+/build/
 .build/
 DerivedData/
 xcuserdata/
